@@ -1,35 +1,33 @@
-from appium import webdriver
-from appium.options.android import UiAutomator2Options
-import time
 import allure
-from selenium.webdriver.support import expected_conditions as EC
-import json
-from ui_function import click_element, send_key, scroll_page, element_screenshot, wait_element, wait_element_disappear
-with open("xpath.json", "r", encoding="utf-8") as file:
-    data = json.load(file)
-with open("config.json", "r", encoding="utf-8") as file:
-    capabilities = json.load(file)['capabilities']
+from ui_function import (
+    click_element, send_key, scroll_page, 
+    element_screenshot, wait_element, wait_video_playing, wait_url_contains
+)
 
-
-@allure.title("wap test")
-@allure.description("use selenium to open twitch and scroll web select one streamer")
-def test_ui_function():
-    appium_server_url = 'http://localhost:4723'
-    driver = webdriver.Remote(
-        appium_server_url, options=UiAutomator2Options().load_capabilities(capabilities))
+@allure.step("Execute Twitch search and playback workflow: {search_keyword}")
+def run_twitch_flow(driver, data, search_keyword, url_keyword):
+    # go to twitch
     driver.get("https://m.twitch.tv/")
-    click_element(driver, data['search_button'])
-    click_element(driver, data['input_button'])
-    click_element(driver, data['input_button'])
-    send_key(driver, data['input_button'], "StarCraft II")
-    time.sleep(1)
-    click_element(driver, data['title1_button'])
-    time.sleep(1)
-    scroll_page(driver, 200)
-    scroll_page(driver, 200)
-    click_element(driver, data['streamer_button'])
-    wait_element_disappear(driver, data['loading_icon'])
-    wait_element(driver, data['video_info'])
-    time.sleep(2)
-    element_screenshot(driver, screenshot_name="screenshot.png")
-    driver.quit()
+    # close the pop button
+    click_element(driver, data['close_button'], "close_button")
+    # open the search bar
+    click_element(driver, data['search_button'], "search Button")
+    click_element(driver, data['input_button'], "input_button")
+    # search keyword
+    click_element(driver, data['input_button'], "input_button")
+    send_key(driver, data['input_button'], "search_input", search_keyword)
+    # select game name
+    click_element(driver, data['title1_button'], "select_game")
+    # check url
+    wait_url_contains(driver, url_keyword)
+    # check search result
+    wait_element(driver, data['streamer_button'], "streamer_button")
+    # scroll 2 times
+    scroll_page(driver, 500)
+    wait_element(driver, data['last_video'], "last_video")
+    scroll_page(driver, -500)
+    # select first streamer
+    click_element(driver, data['streamer_button'], "streamer_button")
+    # get rhe screenshot when the video play
+    wait_video_playing(driver, timeout=30) 
+    element_screenshot(driver, screenshot_name=f"screenshot_{search_keyword}.png")
